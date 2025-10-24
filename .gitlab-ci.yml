@@ -20,6 +20,6 @@ mirror_to_github:
   script:
     # Remote GitHub pour CE dépôt (remplace bien par le bon chemin GitHub)
     - git remote remove github 2>/dev/null || true
-    - git remote add github "ssh://[email protected]/pasdepseud0/admin.git"
+    - git remote add github "ssh://git@github.com/pasdepseud0/admin.git"
     - git fetch --all --prune
     - git push --mirror github
