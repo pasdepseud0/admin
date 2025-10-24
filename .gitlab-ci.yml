@@ -11,7 +11,7 @@ mirror_to_github:
     - git lfs install
     # Démarre l'agent SSH et charge la clé PRIVÉE fournie en variable **Fichier**
     - eval "$(ssh-agent -s)"
-    - ssh-add "$GITHUB_SSH_PRIVATE_KEY"
+    - ssh-add "$github_pub"
     # Sécurise SSH et ajoute la host key de GitHub
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
     - ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts
