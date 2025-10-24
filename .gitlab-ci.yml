@@ -19,10 +19,10 @@ mirror_to_github:
     - git config --global user.name "GitLab Mirror Bot"
     - git config --global user.email "mirror-bot@users.noreply.gitlab.com"
     #test d'auth, retourne 1 par design : OK si on voit "successfully authenticated"
-    - ssh -o StrictHostKeyChecking=yes -T [email protected] || true
+    - ssh -o StrictHostKeyChecking=yes -T git@github.com || true
   script:
     # Pointe vers le dépôt GitHub cible
     - git remote remove github 2>/dev/null || true
-    - git remote add github "[email protected]:pasdepseud0/admin.git"
+    - git remote add github "git@github.com:pasdepseud0/admin.git"
     - git fetch --all --prune
     - git push --mirror github
