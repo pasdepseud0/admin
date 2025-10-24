@@ -1,4 +1,4 @@
-# .gitlab-ci.yml — Mirror GitLab ➜ GitHub (SSH, par dépôt)
+# .gitlab-ci.yml — Mirror GitLab ➜ GitHub (SSH)
 stages: [mirror]
 
 mirror_to_github:
@@ -9,17 +9,20 @@ mirror_to_github:
   before_script:
     - apk add --no-cache git git-lfs openssh
     - git lfs install
-    # Prépare SSH
+    # Démarre l'agent SSH et charge la clé PRIVÉE fournie en variable **Fichier**
     - eval "$(ssh-agent -s)"
-    - echo "$GITHUB_SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - ssh-add "$GITHUB_SSH_PRIVATE_KEY"
+    # Sécurise SSH et ajoute la host key de GitHub
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
     - ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts
-    # Identité neutre
+    # Identité neutre (au cas où Git écrive quelque chose)
     - git config --global user.name "GitLab Mirror Bot"
     - git config --global user.email "mirror-bot@users.noreply.gitlab.com"
+    #test d'auth, retourne 1 par design : OK si on voit "successfully authenticated"
+    - ssh -o StrictHostKeyChecking=yes -T [email protected] || true
   script:
-    # Remote GitHub pour CE dépôt (remplace bien par le bon chemin GitHub)
+    # Pointe vers le dépôt GitHub cible
     - git remote remove github 2>/dev/null || true
-    - git remote add github "ssh://git@github.com/pasdepseud0/admin.git"
+    - git remote add github "[email protected]:pasdepseud0/admin.git"
     - git fetch --all --prune
     - git push --mirror github
