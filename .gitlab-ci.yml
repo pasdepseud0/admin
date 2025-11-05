@@ -4,40 +4,26 @@ mirror_to_github:
   stage: mirror
   image: alpine:3.20
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_PIPELINE_SOURCE =~ /web|schedule/'
-
+    - if: '$CI_PIPELINE_SOURCE =~ /push|web|schedule/'
   before_script:
     - apk add --no-cache git git-lfs openssh
     - git lfs install
     - eval "$(ssh-agent -s)"
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
 
-    # 1) Si la variable est de TYPE FICHIER, elle pointe vers un chemin existant
-    # 2) Sinon (variable texte), on écrit le contenu dans un fichier temporaire
-    - |
-      if [ -f "$GITHUB_SSH_PRIVATE_KEY" ]; then
-        KEYFILE="$GITHUB_SSH_PRIVATE_KEY"
-      else
-        KEYFILE="$HOME/.ssh/github_mirror_ci"
-        printf '%s\n' "$GITHUB_SSH_PRIVATE_KEY" > "$KEYFILE"
-        chmod 600 "$KEYFILE"
-      fi
-      # IMPORTANT : la clé doit être SANS passphrase pour la CI
-      ssh-add "$KEYFILE" </dev/null
+    # variable de type FICHIER -> c’est un chemin vers un vrai fichier
+    - cp "$GITHUB_SSH_PRIVATE_KEY" ~/.ssh/github_mirror_ci
+    - chmod 600 ~/.ssh/github_mirror_ci
+    - ssh-add ~/.ssh/github_mirror_ci
 
-    # Host key de GitHub
     - ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts
 
-    # Identité Git "neutre"
-    - git config --global user.name "GitLab Mirror Bot"
+    - git config --global user.name  "GitLab Mirror Bot"
     - git config --global user.email "mirror-bot@users.noreply.gitlab.com"
 
-    # Test d'auth (OK si "successfully authenticated")
     - ssh -o StrictHostKeyChecking=yes -T git@github.com || true
-
   script:
     - git remote remove github 2>/dev/null || true
-    - git remote add github "git@github.com:pasdepseud0/${CI_PROJECT_NAME}.git"
+    - git remote add github "git@github.com:pasdepseud0/admin.git"
     - git fetch --all --prune
     - git push --mirror github
