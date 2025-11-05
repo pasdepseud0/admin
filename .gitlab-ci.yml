@@ -1,49 +1,35 @@
 # .gitlab-ci.yml — Mirror GitLab ➜ GitHub (SSH, clé privée en variable FICHIER)
 stages: [mirror]
 
-variables:
-  # Branche(s) à mirrorer (évite de pousser toutes les branches d’essai)
-  MIRROR_BRANCH: "main"
-  # Si ton namespace GitHub = ton namespace GitLab, on peut construire l’URL automatiquement :
-  # ex: git@github.com:pasdepseud0/<repo>.git
-  GITHUB_USER: "pasdepseud0"
-  GITHUB_REMOTE_URL: "[email protected]:${GITHUB_USER}/${CI_PROJECT_NAME}.git"
-
 mirror_to_github:
   stage: mirror
   image: alpine:3.20
   rules:
-    # pipeline sur push sur la branche protégée (main) + lancement manuel/schedule si besoin
-    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $MIRROR_BRANCH'
-    - if: '$CI_PIPELINE_SOURCE =~ /web|schedule/'
-
+    - if: '$CI_PIPELINE_SOURCE =~ /push|web|schedule/'
   before_script:
     - apk add --no-cache git git-lfs openssh
     - git lfs install
     - eval "$(ssh-agent -s)"
 
-    # La variable GITHUB_SSH_PRIVATE_KEY est de type **Fichier**
+    # IMPORTANT : variable FICHIER = chemin vers un fichier temporaire
+    # On le recopie en 600 pour que ssh-add l’accepte
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
     - cp "$GITHUB_SSH_PRIVATE_KEY" ~/.ssh/github_mirror_ci
     - chmod 600 ~/.ssh/github_mirror_ci
     - ssh-add ~/.ssh/github_mirror_ci
 
-    # Host key GitHub (strict)
-    - echo "github.com ssh-ed25519 $(ssh-keyscan -t ed25519 github.com 2>/dev/null | awk '{print $3}')" >> ~/.ssh/known_hosts
+    # Host key de GitHub
+    - ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts
 
-    # Identité git "neutre"
+    # Identité neutre (au cas où Git écrive un refnote)
     - git config --global user.name "GitLab Mirror Bot"
     - git config --global user.email "mirror-bot@users.noreply.gitlab.com"
 
-    # (optionnel) test d'auth : OK si "successfully authenticated"
-    - ssh -o StrictHostKeyChecking=yes -T [email protected] || true
+    # Test d'auth (renvoie 1 par design, c'est OK si tu vois "successfully authenticated")
+    - ssh -o StrictHostKeyChecking=yes -T git@github.com || true
 
   script:
     - git remote remove github 2>/dev/null || true
-    - git remote add github "$GITHUB_REMOTE_URL"
+    - git remote add github "git@github.com:pasdepseud0/admin.git"
     - git fetch --all --prune
     - git push --mirror github
-
-  # un seul job, pas d’artefacts, pas de dépendances
-  dependencies: []
-  artifacts: { expire_in: 1 minute, when: never }
