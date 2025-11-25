@@ -22,8 +22,8 @@ mirror_to_github:
     # known_hosts pour github.com
     - ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts
 
-    - git config --global user.name "GitLab Mirror Bot"
-    - git config --global user.email "mirror-bot@users.noreply.gitlab.com"
+    - git config --global user.name "pasdepseud0"
+    - git config --global user.email "axel.w.dev@protonmail.com"
 
   script:
     - git remote remove github 2>/dev/null || true
