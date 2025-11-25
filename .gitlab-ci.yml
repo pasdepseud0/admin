@@ -16,10 +16,7 @@ mirror_to_github:
     # Reconstruire la clé depuis la variable base64
     - echo "$GITHUB_SSH_PRIVATE_KEY_B64" | base64 -d > ~/.ssh/github_mirror_ci
     - chmod 600 ~/.ssh/github_mirror_ci
-
-    # Vérifier que la clé est bien lue
     - ssh-keygen -l -f ~/.ssh/github_mirror_ci || (echo "clé invalide" && exit 1)
-
     - ssh-add ~/.ssh/github_mirror_ci
 
     # known_hosts pour github.com
@@ -31,5 +28,11 @@ mirror_to_github:
   script:
     - git remote remove github 2>/dev/null || true
     - git remote add github "git@github.com:pasdepseud0/admin.git"
-    - git fetch --all --prune
-    - git push --mirror github
+
+    # récupère tout depuis GitLab
+    - git fetch origin --prune
+
+    # pousse toutes les branches et tags d'origin vers GitHub
+    - git push --prune github \
+        '+refs/remotes/origin/*:refs/heads/*' \
+        '+refs/tags/*:refs/tags/*'
