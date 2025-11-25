@@ -28,11 +28,5 @@ mirror_to_github:
   script:
     - git remote remove github 2>/dev/null || true
     - git remote add github "git@github.com:pasdepseud0/admin.git"
-
-    # récupère tout depuis GitLab
     - git fetch origin --prune
-
-    # pousse toutes les branches et tags d'origin vers GitHub
-    - git push --prune github \
-        '+refs/remotes/origin/*:refs/heads/*' \
-        '+refs/tags/*:refs/tags/*'
+    - git push --prune github +refs/remotes/origin/*:refs/heads/* +refs/tags/*:refs/tags/*
